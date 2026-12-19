@@ -1,4 +1,4 @@
-export const site='https://healthbuddy-kersten-ak.relaxedcoil32.chatgpt.site'
+export const site='https://kersten-ak.github.io/healthbuddy'
 const key='sprout.plus.until'
 export function paidThrough(){
  try{
@@ -14,7 +14,7 @@ export function subscription(settings,done){
  <h2>Health Buddy Pro</h2>
  <p>${until?'Active on this device through '+new Date(until).toLocaleDateString():'₹30 per month · 12 monthly payments via Razorpay'}</p>
  <p>Plan up to seven servings per swap, combine shopping lists and sort meals by protein or fibre.</p>
- <a class="primary" href="${site}/plus" target="${location.hostname==='appassets.androidplatform.net'?'_self':'_blank'}" rel="noopener noreferrer">${until?'View membership':'Open Health Buddy Pro'} ↗</a>
+ <a class="primary" href="${site}/" target="${location.hostname==='appassets.androidplatform.net'?'_self':'_blank'}" rel="noopener noreferrer">${until?'View membership':'Open Health Buddy Pro'} ↗</a>
  <p>Sign in through your browser. Once Pro appears, create a single-use code. Paste it here within 10 minutes. Pro stays on this device until the paid period ends, including after logout.</p>
  <form><label class="input">Activation code<input required autocomplete="off" maxlength="32" name="code" placeholder="Paste your private code"></label>
  <p role="alert"></p><button class="outline">Activate on this device</button></form>

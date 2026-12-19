@@ -1,76 +1,7 @@
 # Health Buddy
 
-[GitHub Pages](https://kersten-ak.github.io/healthbuddy/) redirects to the existing hosted app, which still uses ChatGPT sign-in. This repository adds username and password login for a separate Worker deployment. Existing ChatGPT accounts are separate and are not migrated.
+[Open Health Buddy on GitHub Pages](https://kersten-ak.github.io/healthbuddy/)
 
-A working personalized food and health assistant prototype for a hackathon. [Open Health Buddy](https://health-buddy-track-8f3.vk-kompella.chatgpt.site/).
+The Pages edition runs the dashboard in your browser. Create a username and password on the device you intend to use. The profile is encrypted with AES-GCM using a key derived from the password with PBKDF2. Signing out discards the in-memory key. Clearing site data or losing the password makes the profile unavailable. Existing cloud accounts are separate. There is no cloud sync, payment processing or server AI on Pages.
 
-## Sprout on web and Android
-
-The dashboard includes Sprout meal cards with portion review, protein swaps, shopping lists and activity planning. The Android project, local website, build instructions and photo credits are in [sprout](sprout/README.md). Run the web build at the repository root and the companion build inside sprout.
-
-## What it does
-
-- Checks a packaged food by barcode, ingredient text, or label photo. It looks up barcodes through Open Food Facts and highlights possible ingredient and nutrition conflicts with the user's profile.
-- Supports English, Hindi, and German label recognition. Missing product facts are shown as unknown instead of being guessed.
-- Starts each signed-in user with a blank profile for their own food habits, goals, conditions, measurements, and health notes.
-- Projects each signed-in user's profile into a Neo4j knowledge graph with explicit relationships between the person, conditions, goals, foods, ingredients, measurements, health records, and verified payments.
-- Lets users log meals, inspect their graph, and edit their own profile.
-
-Food checks are informational. Users can enter their own health notes and limits manually. The Site is designed for consumer use and excludes HIPAA-covered records.
-
-## Razorpay Pro
-
-Create a monthly Razorpay plan in INR for ₹30. Set the following Site secrets using the matching Razorpay account and environment.
-
-- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`
-- `RAZORPAY_PLAN_ID`
-- `RAZORPAY_WEBHOOK_SECRET`
-
-Configure Razorpay to send `subscription.charged` events to `/api/billing/webhook` on the published Site. Each checkout links to a signed-in profile. The handler checks the webhook signature, plan, currency, amount, and captured status before recording the payment. Neo4j stores `subscriptionPaid`, `subscriptionPaidAt`, and `subscriptionPaidThrough` on the person and connects the verified payment with `MADE_PAYMENT`. Pro access covers the provider's verified billing period.
-
-The subscription runs for 12 monthly cycles. Apply pending D1 migrations through `0003_sprout_activation.sql` and deploy the web build before testing the app. The published host must allow unsigned-in POST requests to the signature-verified webhook and cross-origin OPTIONS and POST requests to /api/billing/activate. Keep checkout and code creation behind authenticated identity. If the host changes, update sprout/src/plus.js and the Android WebView allowlist together.
-
-Use Razorpay test mode first. Sign in at /plus, enter your Indian mobile number and complete checkout. The app prefills the signed-in email and number, then checks verified status for up to one minute. Refresh the status if the webhook arrives later. Verify payment history and redeem a new activation code on the device. The app never receives Razorpay credentials or health profile data through activation. Refunds and early revocation are not reconciled automatically.
-
-## Stack
-
-TypeScript, React, Vinext, Cloudflare Workers, D1, Neo4j Aura, Open Food Facts, ZXing, Tesseract.js, and MediaPipe.
-
-## Run locally
-
-Requires Node.js 22.13 or newer. From this directory:
-
-```bash
-npm ci
-npm run dev
-```
-
-Open /login to register a username and password. Apply all SQL migrations through 0004_accounts.sql to the Worker D1 binding DB before deployment. Set the Neo4j secrets on the server. Use HTTPS for session cookies.
-
-The Cloudflare D1 binding is declared in `.openai/hosting.json`. Apply the migrations in `drizzle/` in order. Secrets are deliberately absent from this repository and must be supplied through the hosting platform's secret manager:
-
-```text
-NEO4J_URI
-NEO4J_USERNAME
-NEO4J_PASSWORD
-NEO4J_DATABASE
-```
-
-Never put these values in client code, `.env` files committed to Git, issues, or screenshots. If using an Aura instance whose credentials were previously shared, rotate its password before inviting customers.
-
-## Try the app
-
-1. Create an account and save your profile.
-2. Add a measurement or health note.
-3. Scan a package or enter its label manually.
-4. Open **My knowledge graph** in the profile menu.
-
-## Project notes
-
-- `app/` contains the UI and API routes.
-- `lib/` contains the assessment rules, profile model, Neo4j projection, and server persistence.
-- `drizzle/` contains the D1 schema migration.
-- `drizzle/0001_tense_sphinx.sql` adds verified payment history.
-- `public/` contains local OCR and food recognition assets and photo credits.
-
-
+Run npm ci and node pages/build.mjs to rebuild docs from pages, app, lib and public. GitHub Pages serves docs on main. The Worker source is retained separately for server deployments and is not published as a server by GitHub Pages.

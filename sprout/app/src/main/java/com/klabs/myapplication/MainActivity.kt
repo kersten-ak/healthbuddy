@@ -82,8 +82,8 @@ class MainActivity : ComponentActivity() {
                         uri.port == 4174 && (uri.path == "/api/state" || uri.path == "/api/coach") && !request.isForMainFrame) return null
                     if (uri.scheme == "https" && uri.host == "world.openfoodfacts.org" && !request.isForMainFrame) return null
                     if (!request.isForMainFrame && uri.scheme == "https" &&
-                        uri.host == "healthbuddy-kersten-ak.relaxedcoil32.chatgpt.site" &&
-                        uri.path == "/api/billing/activate") return null
+                        uri.host == "kersten-ak.github.io" &&
+                        uri.path == "/healthbuddy/api/billing/activate") return null
                     val path = uri.path.orEmpty().removePrefix("/")
                     val stream = if (uri.host == "appassets.androidplatform.net" && ".." !in path)
                         runCatching { assets.open(path) }.getOrNull() else null
