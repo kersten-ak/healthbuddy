@@ -2,7 +2,7 @@
 
 [Open Health Buddy](https://kersten-ak.github.io/healthbuddy/)
 
-This guest edition runs in the browser. A profile and its logs stay in the current tab across refreshes. Choose **Log out** and confirm to clear them. Cloud accounts, syncing and payments are outside this static edition. Barcode searches use Open Food Facts.
+This guest edition runs in the browser. A profile and its logs stay in the current tab across refreshes. Choose **Log out** and confirm to clear them. [Sign in with ChatGPT](https://healthbuddy-kersten-ak.relaxedcoil32.chatgpt.site/) opens the hosted account app. Account profiles and logs use the original Health Buddy API and D1 database schema on a separate Sites deployment. Guest entries are never copied. Barcode searches use Open Food Facts.
 
 ## Build and publish
 

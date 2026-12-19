@@ -55,7 +55,7 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
  const view={d,day,open},meals=d.meals.filter(m=>m.day===day),total=totals(meals),n=pop?.name,a=pop?.arg
  if(!d.consentedAt)return <main className="wrap setup"><section className="card stack">
  <img src="./favicon.svg" alt="" width={44}/><h1>Health Buddy</h1>
- <div className="hint">Guest mode · No account needed. Your entries stay in this tab. Log out to erase this tab’s profile and logs.</div><p>Add your food habits, goals, and anything you want Health Buddy to consider in a food check. You can add measurements and health records after setup.</p>
+ <div className="hint">Guest entries stay in this tab until you log out. <a href="https://healthbuddy-kersten-ak.relaxedcoil32.chatgpt.site/" rel="noreferrer" target="_blank">Sign in with ChatGPT</a> to save new entries across devices. Guest entries won’t transfer.</div><p>Add your food habits, goals, and anything you want Health Buddy to consider in a food check. You can add measurements and health records after setup.</p>
  <fieldset disabled={busy}><HealthDialogs {...view} name="profile" arg={null} save={save}/></fieldset>
  {busy&&<p role="status">Saving profile…</p>}{err&&<p className="error" role="alert">{err}</p>}
  </section></main>
@@ -75,7 +75,7 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
  <button className="logo" onClick={()=>open('Overview')}><img src="./favicon.svg" alt="" width="38" height="38"/>Health Buddy</button>
  <nav>{nav.map(([name,Icon])=><button className={tab===name?'active':''} aria-current={tab===name?'page':undefined} onClick={()=>open(name)} key={name}><Icon/>{name}</button>)}</nav>
  <div className="person"><button className="upgrade" disabled={busy} onClick={logout}>Log out</button><button className="account" aria-expanded={menu} aria-label="Profile menu" onClick={()=>setMenu(!menu)}><span className="avatar">{initials(d.profile.name)}</span><span><b>{d.profile.name}</b><small>{plus?'Plus member':'Guest · This tab only'}</small></span><ChevronDown/></button>
- {menu&&<><button aria-label="Close menu" className="shield" onClick={()=>setMenu(false)}/><div className="menu">
+ {menu&&<><button aria-label="Close menu" className="shield" onClick={()=>setMenu(false)}/><div className="menu"><a className="cloudLink" href="https://healthbuddy-kersten-ak.relaxedcoil32.chatgpt.site/" target="_blank" rel="noreferrer">Sign in with ChatGPT ↗<small>Guest entries stay in this tab.</small></a>
  <button onClick={()=>open('profile')}><Settings2/>Edit health profile</button>
  <button onClick={()=>open('history')}><Time/>Scan history</button>
  <button onClick={()=>open('graph')}><Network/>My knowledge graph</button>

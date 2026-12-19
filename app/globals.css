@@ -58,3 +58,5 @@ input,textarea,select{font-weight:450;font-size:1rem;min-width:0;max-width:100%;
 .dish span{font-size:.86rem;color:var(--muted)}
 .dish b{display:block;font-size:1rem;color:var(--dark);margin:4px 0}
 .dish svg{flex:none;margin-left:auto;width:18px;color:var(--green)}
+
+.hint a,.menu .cloudLink{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}.menu .cloudLink{display:block;padding:12px 14px;font-size:14px}.cloudLink small{display:block;margin-top:5px;font-weight:400}
