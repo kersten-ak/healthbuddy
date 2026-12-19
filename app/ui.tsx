@@ -45,7 +45,7 @@ export function MealList({meals,open,summary=false}:{meals:Meal[],open:Open,summ
  return <div className="mealList">{meals.length===0?<div className="empty"><Salad/><p>No meals logged yet.</p><button className="link" onClick={()=>open('add')}>Log a meal</button></div>:
  meals.slice().sort((a,b)=>a.time.localeCompare(b.time)).slice(0,summary?4:undefined).map(m=>
  <button className="meal" key={m.id} onClick={()=>open('add',m)}>
- {m.food.img?<img src={'./'+m.food.img+'.jpg'} alt="" />:<span className="foodIcon"><Utensils/></span>}
+ {m.food.img?<img src={'/'+m.food.img+'.jpg'} alt="" />:<span className="foodIcon"><Utensils/></span>}
  <span className="mealName"><b>{m.food.name}</b><small>{m.kind} <i>·</i> {clock(m.time)}{!summary&&' · '+fmt(m.qty)+' × '+m.food.measure}</small></span>
  <span className="kc">{fmt(m.food.facts.kcal==null?undefined:m.food.facts.kcal*m.qty)} <small>kcal</small></span><Next className="go"/></button>)}</div>
 }

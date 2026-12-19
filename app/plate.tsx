@@ -66,7 +66,7 @@ export function Plate({d,open,plus}:Screen&{plus:boolean}){
     {plus&&<label>Servings · ~₹{s.count*s.idea.cost}<select value={s.count} onChange={e=>save({...saved,[k]:{...s,count:+e.target.value}})}>{[1,2,3,4,5,6,7].map(n=><option key={n}>{n}</option>)}</select></label>}
     <button className="link" onClick={()=>remove(k)}>Remove</button>
    </div>)}
-   {!!entries.length&&(plus?<div className="hint"><h3>Shopping list · ~₹{list.cost}</h3><ul>{list.lines.map(x=><li key={x}>{x}</li>)}</ul>Estimates include only the additions.</div>:null)}
+   {!!entries.length&&(plus?<div className="hint"><h3>Shopping list · ~₹{list.cost}</h3><ul>{list.lines.map(x=><li key={x}>{x}</li>)}</ul>Estimates include only the additions.</div>:<button className="soft" onClick={()=>open('plus')}>Plan multiple servings with Plus</button>)}
   </>:meal&&<div className="stack" aria-live="polite">
    <h3>Protein swaps for {meal}</h3>
    {!picks.length?<p>No additions fit. Try a higher budget or review your preferences.</p>:<>

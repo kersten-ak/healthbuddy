@@ -40,20 +40,20 @@ export async function barcode(c:HTMLCanvasElement){
 }
 export async function recognize(c:HTMLCanvasElement,language:string){
  const {createWorker}=await import('tesseract.js')
- const base=new URL('./recognition',document.baseURI).href
+ const base=location.origin+'/recognition'
  const work=await createWorker(language.split('+'),1,{workerPath:base+'/worker.min.js',corePath:base+'/tesseract-core-lstm.wasm.js',langPath:base,workerBlobURL:false,cacheMethod:'none'})
  try{return (await work.recognize(c)).data.text.trim()}finally{await work.terminate()}
 }
 let model:Promise<import('@mediapipe/tasks-vision').ImageClassifier>|undefined
 async function loadModel(){
  const {FilesetResolver,ImageClassifier}=await import('@mediapipe/tasks-vision')
- const vision=await FilesetResolver.forVisionTasks(new URL('./recognition',document.baseURI).href)
- return ImageClassifier.createFromOptions(vision,{baseOptions:{modelAssetPath:'./food.tflite',delegate:'CPU'},runningMode:'IMAGE',displayNamesLocale:'en',maxResults:6})
+ const vision=await FilesetResolver.forVisionTasks('/recognition')
+ return ImageClassifier.createFromOptions(vision,{baseOptions:{modelAssetPath:'/food.tflite',delegate:'CPU'},runningMode:'IMAGE',displayNamesLocale:'en',maxResults:6})
 }
 export async function classify(canvas:HTMLCanvasElement){
  model??=loadModel().catch(e=>{model=undefined;throw e})
  const m=await model
  const result=m.classify(canvas).classifications[0].categories
- const fallback=(await (await fetch('./labels-en.txt')).text()).split(/\r?\n/)
+ const fallback=(await (await fetch('/labels-en.txt')).text()).split(/\r?\n/)
  return [...new Set(result.filter(x=>x.index>0&&x.score>.015).map(x=>x.displayName||fallback[x.index]).filter(Boolean))].slice(0,5)
 }

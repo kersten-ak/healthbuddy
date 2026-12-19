@@ -54,7 +54,7 @@ export function HealthDialogs({d,open,name,arg,save}:Screen&{name:string,arg:any
  <div className="inline"><input placeholder="Other ingredient (exact wording)" aria-label="Other ingredient" value={extra} maxLength={60} onChange={e=>setExtra(e.target.value)}/><button type="button" className="soft" disabled={!extra.trim()} onClick={()=>{setAvoid([...new Set([...avoid,extra.trim()])]);setExtra('')}}>Add</button></div>
  <h3>Daily goals</h3><small>Editable label references for adults. Sodium and added sugar are limits. Leave any field blank to skip it. Use your own care plan for medical needs.</small><div className="grid3">{keys.map(k=><label key={k}>{titles[k]} ({unit(k)})<input type="number" min="0.1" step="any" max="100000" name={k} defaultValue={d.profile.goals[k]??(!d.consentedAt?reference[k]:undefined)}/></label>)}</div>
  {error&&<p className="error" role="alert">{error}</p>}
- {!d.consentedAt&&<label className="check"><input type="checkbox" required/>I agree to store the information I enter in this browser tab for this guest session. Enter only your own information. Leave out documents and records covered by HIPAA.</label>}
+ {!d.consentedAt&&<label className="check"><input type="checkbox" required/>I agree to store the information I enter with my signed-in account in Health Buddy and its Neo4j database. Enter only your own information. Leave out documents and records covered by HIPAA.</label>}
  <button className="solid">Save profile</button></form>
  if(name==='trend'){
  const entries=readingsFor(d,arg)

@@ -25,7 +25,7 @@ export function Discover({d,open}:Screen){
    <button key={id} className="dish" onClick={()=>open('add',{kind:meal,food:{
     id:'sprout-'+id,name,ingredients,measure:'serving',source:'Sprout estimate',facts:{kcal,protein,carbs,fat}
    }})}>
-    <img src={'./sprout/'+id+'.jpg'} alt="" loading="lazy"/>
+    <img src={'/sprout/'+id+'.jpg'} alt="" loading="lazy"/>
     <span><small>{meal} · {protein} g protein</small><b>{name}</b>{kcal} kcal</span><ArrowUpRight/>
    </button>)}
    {!dishes.length&&<p>No meals match this filter and your preferences.</p>}

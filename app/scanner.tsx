@@ -1,21 +1,3 @@
-import {assess} from '@/lib/assess'
-import {emptyProfile} from '@/lib/health'
-async function product(code:string){
- if(!/^\d{8,14}$/.test(code))throw Error()
- 
-  const url='https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,brands,quantity,ingredients_text,ingredients_text_en,ingredients_text_hi,ingredients_text_de,nutriments,nutrition_data_per,serving_size,allergens_tags,traces_tags'
-  const r=await fetch(url,{signal:AbortSignal.timeout(9500)})
-  const p=((await r.json()) as any)?.product
-  if(!r.ok||!p)throw Error()
-  const m=p.nutriments||{},facts:Facts={}
-  const names=['energy-kcal','proteins','carbohydrates','fat','sugars','sodium','added-sugars']
-  const basis=p.serving_size&&m['energy-kcal_serving']!=null?'serving':'100g'
-  keys.forEach((k,i)=>{const v=m[names[i]+'_'+basis];if(typeof v==='number'&&v>=0)facts[k]=+(v*(k==='sodium'?1000:1)).toFixed(3)})
-  const listing=[p.ingredients_text_en,p.ingredients_text_de,p.ingredients_text_hi,p.ingredients_text].filter(Boolean)[0]||''
-  const extra=(name:string)=>p[name]?.map((v:string)=>v.replace(/^..:/,'')).join(', ')
-  return ({name:[p.brands,p.product_name,p.quantity].filter(Boolean).join(' · ').slice(0,120),measure:basis==='100g'?'100 g or 100 ml':String(p.serving_size).slice(0,90),facts,ingredients:[listing,extra('allergens_tags')?'Contains '+extra('allergens_tags'):'',extra('traces_tags')?'May contain '+extra('traces_tags'):''].filter(Boolean).join('\n').slice(0,6000)})
-
-}
 'use client'
 import {useState} from 'react'
 import {CheckCircle,ScanLine,AlertTriangle,ChevronRight,Search,History,Plus} from 'lucide-react'
@@ -33,7 +15,8 @@ export function Scanner({d,day,open,save,previous}:Screen&{save:Save,previous?:S
  async function lookup(id:string){
   progress('Looking up product…');note('');setCode(id);verify(false);setEdit(true)
   try{
-   const x=await product(id)
+   const r=await fetch('/api/product?code='+encodeURIComponent(id))
+   const x:any=await r.json();if(!r.ok)throw Error()
    title(x.name||'');entry(x.ingredients||'');size(x.measure);change(x.facts);from('Open Food Facts');expand(true);weight('')
    note('Verify the brand, size, country and ingredients against the actual package.')
   }catch{title('');entry('');change({});size('1 serving');from('Manual label');note('No match available. Scan the ingredients or enter the label below.');mode('Label photo')}
@@ -61,7 +44,9 @@ export function Scanner({d,day,open,save,previous}:Screen&{save:Save,previous?:S
  const food:Food={id:f?.id||uid(),ingredients:text.trim(),barcode:code||undefined,name:name.trim()||'Label check',facts:grams?scale(facts,Number(grams)/100):facts,measure:grams?grams+(/ml/i.test(measure)&&!/100 g/i.test(measure)?' ml':' g'):measure.trim()||'1 serving',source}
  progress('Checking label…')
  try{
-  const result={...assess(emptyProfile(''),food,day,verified),personalized:false}
+  const response=await fetch('/api/assessment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({food,day,verified})})
+  if(!response.ok)throw Error('Assessment unavailable')
+  const result=await response.json() as Pick<Scan,'result'|'lines'|'complete'|'personalized'>
   const s:Scan={id:previous?.id||uid(),day:previous?.day||day,at:nowTime(),food,...result}
   if(await save({...d,checks:[s,...d.checks.filter(x=>x.id!==s.id)].slice(0,500)},''))open('result',s)
  }catch{note('Could not check this label. Try again.')}
@@ -97,12 +82,10 @@ export function Result({scan:s,open}:Screen&{scan:Scan}){
  <div className="stack tight">{s.lines.map((l,i)=><div key={i} className={l.startsWith('Listed')?'error':/^(Above|Missing|Possible|Check)/.test(l)?'hint warn':'hint'}>{l}</div>)}</div>
  {!s.complete&&<b className="notice">Incomplete check · Add missing details or verify the label.</b>}
  <div className="box"><b>Original label</b><p className="text">{s.food.ingredients||'Not supplied'}</p>{s.food.source==='Open Food Facts'&&<a href={'https://world.openfoodfacts.org/product/'+s.food.barcode} target="_blank" rel="noreferrer">Open Food Facts · ODbL</a>}</div>
-
+ {s.personalized===false&&<button className="soft" onClick={()=>open('plus')}>Upgrade for profile-based checks</button>}
  <small>Only the listed text and available values were checked. Ingredients can change. This result cannot guarantee allergy safety.</small>
  <button className="solid" onClick={()=>open('scan',s)}>{s.complete?'Review label':'Add or correct details'}</button>
  <div className="row"><button className="link" onClick={()=>open('scan')}>New scan</button><button className="link" onClick={()=>open('add',{food:s.food})}><Plus/>Log if eaten</button></div>
  </div>
 }
-
-
 

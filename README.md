@@ -1,11 +1,15 @@
 # Health Buddy
 
-[Open Health Buddy](https://kersten-ak.github.io/healthbuddy/)
+[Open Health Buddy](https://kersten-ak.github.io/healthbuddy/) to sign in with ChatGPT.
 
-This guest edition runs in the browser. A profile and its logs stay in the current tab across refreshes. Choose **Log out** and confirm to clear them. [Sign in with ChatGPT](https://healthbuddy-kersten-ak.relaxedcoil32.chatgpt.site/) opens the hosted account app. Account profiles and logs use the original Health Buddy API and D1 database schema on a separate Sites deployment. Guest entries are never copied. Barcode searches use Open Food Facts.
+GitHub Pages serves the redirect in `docs/index.html`. The [account app](https://healthbuddy-kersten-ak.relaxedcoil32.chatgpt.site/) runs the interface and API on the same origin. D1 stores account records. The server projects saved profiles into Neo4j Aura. Existing browser-only entries are not imported.
 
-## Build and publish
+## Development
 
-Run `npm ci` and `npm run build` with Node.js 22 or later. Serve the `docs` directory over localhost for testing. Commit source and rebuilt `docs` together. GitHub Pages serves `main` from `/docs`. Camera features require HTTPS or localhost.
+Use Node.js 22.13 or newer. Run `npm ci` and `npm run dev` for local development with mock sign-in. Run `npm run build` to build the Worker. Never deploy the local authentication mock.
 
-Based on the local guest edition of [Health Buddy](https://github.com/vkkompella/health_buddy). See [asset credits](public/credits.md) and the model license in public.
+## Hosting
+
+Publish the Worker through Sites with the D1 binding `DB` and the migrations in `drizzle/` applied in order. Configure `NEO4J_URI`, `NEO4J_DATABASE`, `NEO4J_USERNAME` and `NEO4J_PASSWORD` as server secrets. Keep credentials out of Git and client code. Publishing the Pages redirect does not redeploy the Worker.
+
+Based on [Health Buddy](https://github.com/vkkompella/health_buddy). See [asset credits](public/credits.md) and model licensing in `public/`.
