@@ -29,6 +29,13 @@
       "when": 1797672369672,
       "tag": "0003_sprout_activation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797680500738,
+      "tag": "0004_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -31,3 +31,20 @@ export const activationCodes = sqliteTable("activation_codes", {
   digest: text("digest").notNull().unique(),
   expires: integer("expires").notNull(),
 });
+
+export const accounts = sqliteTable("hb_accounts", {
+  username: text("username").primaryKey(),
+  id: text("id").notNull().unique(),
+  salt: text("salt").notNull(),
+  digest: text("digest").notNull(),
+})
+export const sessions = sqliteTable("hb_sessions", {
+  digest: text("digest").primaryKey(),
+  account: text("account").notNull().references(() => accounts.id),
+  expires: integer("expires").notNull(),
+})
+export const limits = sqliteTable("hb_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull(),
+  expires: integer("expires").notNull(),
+})

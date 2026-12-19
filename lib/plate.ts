@@ -1,5 +1,5 @@
 
-const meals=[
+const meals=Array.from(new Set([
  'Dal chawal','Roti sabzi','Poha','Masala dosa','Rajma chawal','Vegetable upma',
  'Dal tadka','Dal makhani','Dal khichdi','Dal with roti','Chole chawal','Curd rice',
  'Jeera rice','Vegetable fried rice','Egg fried rice','Chicken fried rice','Sambar rice',
@@ -32,10 +32,53 @@ const meals=[
  "Indori poha",
  "Dal bafla",
  "Vegetable thukpa",
- "Assamese tenga"
-]
+ "Assamese tenga",
+
+ "Aloo gobi", "Aloo matar", "Aloo jeera", "Aloo tikki", "Aloo puri", "Aloo sandwich",
+ "Aloo kulcha", "Aloo chaat", "Aloo methi", "Dum aloo", "Baingan bharta", "Bhindi masala",
+ "Mixed vegetable curry", "Malai kofta", "Kadai paneer", "Matar paneer", "Shahi paneer", "Paneer tikka",
+ "Paneer tikka masala", "Paneer sandwich", "Paneer roll", "Chilli paneer", "Paneer pakora", "Paneer pulao",
+ "Paneer dosa", "Paneer salad", "Paneer pizza", "Paneer kathi roll", "Chole bhature", "Chana masala",
+ "Kala chana", "Chana chaat", "Rajma masala", "Kadhi chawal", "Kadhi pakora", "Moong dal",
+ "Toor dal", "Masoor dal", "Chana dal", "Dal fry", "Dal palak", "Dal dhokli",
+ "Dal baati churma", "Yellow dal", "Sambar", "Rasam", "Avial", "Vegetable kurma",
+ "Mushroom masala", "Soya chunks curry", "Tofu stir fry", "Tofu scramble", "Tofu curry", "Hummus",
+ "Falafel", "Quinoa salad", "Greek salad", "Caesar salad", "Chicken salad", "Egg salad",
+ "Peanut salad", "Corn salad", "Cucumber salad", "Pav bhaji", "Vada pav", "Misal pav",
+ "Dabeli", "Pani puri", "Bhel puri", "Sev puri", "Dahi puri", "Dahi vada",
+ "Papdi chaat", "Samosa", "Kachori", "Onion pakora", "Bread pakora", "Dhokla",
+ "Thepla", "Handvo", "Khandvi", "Sabudana khichdi", "Sabudana vada", "Litti chokha",
+ "Methi paratha", "Lachha paratha", "Mooli paratha", "Butter naan", "Garlic naan", "Tandoori roti",
+ "Bajra roti", "Jowar roti", "Phulka", "Poori bhaji", "Appam", "Idiyappam",
+ "Puttu", "Kadala curry", "Malabar parotta", "Kottu parotta", "Medu vada", "Rava idli",
+ "Masala idli", "Ragi idli", "Podi idli", "Ragi dosa", "Set dosa", "Onion dosa",
+ "Neer dosa", "Mysore masala dosa", "Pesarattu", "Onion uttapam", "Ven pongal", "Sweet pongal",
+ "Bisi bele bath", "Lemon rice", "Tomato rice", "Coconut rice", "Tamarind rice", "Ghee rice",
+ "Steamed rice", "Brown rice", "Rice kheer", "Khichdi", "Peas pulao", "Chicken pulao",
+ "Mutton biryani", "Hyderabadi chicken biryani", "Fish biryani", "Prawn biryani", "Mushroom biryani", "Butter chicken",
+ "Chicken tikka", "Chicken tikka masala", "Chicken kebab", "Chicken korma", "Chicken 65", "Chicken masala",
+ "Chicken roll", "Chicken sandwich", "Chicken burger", "Chicken shawarma", "Chicken soup", "Chicken momos",
+ "Chicken breast", "Roast chicken", "Chilli chicken", "Tandoori chicken", "Fried chicken", "Chicken stew",
+ "Mutton curry", "Mutton kebab", "Fish fry", "Grilled fish", "Prawn curry", "Tuna sandwich",
+ "Boiled egg", "Scrambled eggs", "Egg curry", "Egg roll", "Egg dosa", "Egg toast",
+ "Masala omelette", "French toast", "Bread butter", "Peanut butter toast", "Cheese toast", "Cheese sandwich",
+ "Grilled sandwich", "Brown bread", "White bread", "Vegetable burger", "Vegetable momos", "Vegetable soup",
+ "Vegetable cutlet", "Vegetable pizza", "Margherita pizza", "Pizza", "Burger", "French fries",
+ "Gobi manchurian", "Hakka noodles", "Instant noodles", "Maggi", "Ramen", "White sauce pasta",
+ "Red sauce pasta", "Spaghetti", "Macaroni", "Sushi", "Burrito", "Tacos",
+ "Pancakes", "Waffles", "Overnight oats", "Oats porridge", "Dalia", "Corn flakes",
+ "Muesli", "Granola", "Greek yogurt", "Curd", "Raita", "Milk",
+ "Buttermilk", "Lassi", "Mango lassi", "Tea", "Masala chai", "Coffee",
+ "Cold coffee", "Green tea", "Coconut water", "Orange juice", "Sugarcane juice", "Banana shake",
+ "Mango shake", "Protein shake", "Apple", "Banana", "Orange", "Papaya",
+ "Mango", "Guava", "Grapes", "Watermelon", "Pineapple", "Pomegranate",
+ "Dates", "Almonds", "Peanuts", "Cashews", "Walnuts", "Roasted chana",
+ "Makhana", "Popcorn", "Biscuits", "Chocolate", "Ice cream", "Gulab jamun",
+ "Rasgulla", "Jalebi", "Ladoo", "Gajar halwa", "Sooji halwa", "Payasam",
+ "Barfi", "Cake",
+]))
 const aliases={daal:'dal',dhal:'dal',chawal:'rice',chaawal:'rice',chapati:'roti',chapathi:'roti',
- sabji:'sabzi',veg:'vegetable',anda:'egg',dahi:'curd',aloo:'potato',biriyani:'biryani',lentils:'dal'}
+ sabji:'sabzi',veg:'vegetable',anda:'egg',dahi:'curd',aloo:'potato',biriyani:'biryani',lentils:'dal',yoghurt:'yogurt',puri:'poori',gobi:'cauliflower',gobhi:'cauliflower',chana:'chickpea',dosai:'dosa',subzi:'sabzi',idly:'idli',parantha:'paratha',eggs:'egg',chai:'tea',bhurji:'scrambled'}
 function words(text:string):string[]{
  return text.toLowerCase().match(/[\p{L}\p{M}\d]+/gu)||[]
 }
@@ -52,10 +95,10 @@ const index=meals.map(name=>{
 export function matches(value:string){
  const query=value.trim().toLowerCase()
  const tokens=words(query)
- if(!query)return meals.slice(0,5)
+ if(!query)return meals.slice(0,15)
  if(!tokens.length)return []
  return index.filter(({parts})=>tokens.every(t=>parts.some(p=>p.startsWith(t))))
-   .map(d=>d.name).sort((a,b)=>rank(a)-rank(b)).slice(0,6)
+   .map(d=>d.name).sort((a,b)=>rank(a)-rank(b))
  function rank(name:string){
    const lower=name.toLowerCase()
    return lower===query?0:lower.startsWith(query)?1:2

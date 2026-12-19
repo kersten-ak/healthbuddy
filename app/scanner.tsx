@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {CheckCircle,ScanLine,AlertTriangle,ChevronRight,Search,History,Plus} from 'lucide-react'
 import {stamp,uid,type Scan,type Facts,type Food,keys,unit,titles,fmt,nowTime} from '@/lib/health'
 import {type Screen,type Save,Status} from './ui'
-import {scale,labelFacts} from '@/lib/assess'
+import {assess,scale,labelFacts} from '@/lib/assess'
 import {Capture,barcode,Numbers,recognize} from './capture'
 
 export function Scanner({d,day,open,save,previous}:Screen&{save:Save,previous?:Scan}){
@@ -40,8 +40,10 @@ export function Scanner({d,day,open,save,previous}:Screen&{save:Save,previous?:S
   }catch{note('No readable text found. Try a better lit photo or enter the label manually.')}finally{progress('')}
  }
  const ready=edit||tab!=='Barcode'
+ const portion=grams?scale(facts,Number(grams)/100):facts
+ const fit=source==='Open Food Facts'&&tab==='Barcode'&&edit&&!busy?assess(d,{id:'preview',name,ingredients:text,measure,source,facts:portion},day,verified):null
  async function check(){
- const food:Food={id:f?.id||uid(),ingredients:text.trim(),barcode:code||undefined,name:name.trim()||'Label check',facts:grams?scale(facts,Number(grams)/100):facts,measure:grams?grams+(/ml/i.test(measure)&&!/100 g/i.test(measure)?' ml':' g'):measure.trim()||'1 serving',source}
+ const food:Food={id:f?.id||uid(),ingredients:text.trim(),barcode:code||undefined,name:name.trim()||'Label check',facts:portion,measure:grams?grams+(/ml/i.test(measure)&&!/100 g/i.test(measure)?' ml':' g'):measure.trim()||'1 serving',source}
  progress('Checking label…')
  try{
   const response=await fetch('/api/assessment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({food,day,verified})})
@@ -61,6 +63,9 @@ export function Scanner({d,day,open,save,previous}:Screen&{save:Save,previous?:S
  {tab!=='Enter text'&&<Capture busy={!!busy} usePhoto={capture}/>}
  {picture&&<img className="thumbnail" alt="Package photo for verification" src={picture}/>}
  {busy&&<p role="status">{busy}</p>}{status&&<div className="hint" role="status">{status}</div>}
+ {ready&&fit&&<div className="hint" role="status"><b>Diet fit · {fit.result}</b>
+ <p>{grams?grams+(/ml/i.test(measure)&&!/100 g/i.test(measure)?' ml':' g'):measure} · {fit.result==='Above target'?'Try a smaller portion or compare another product.':fit.complete&&fit.result==='No listed conflicts'?'No conflicts found for this portion in the details checked.':'Check the package before deciding.'}</p>
+ {fit.lines.map(line=><small key={line} style={{display:'block'}}>{line}</small>)}</div>}
  {ready&&<>
  <label>Product name<input maxLength={110} placeholder="e.g. Oat granola" value={name} onChange={e=>title(e.target.value)}/></label>
  <label>Ingredients & allergen warnings<textarea rows={4} maxLength={6000} value={text} onChange={e=>{entry(e.target.value);verify(false)}} placeholder="Paste or type in English, Hindi or German"/></label>

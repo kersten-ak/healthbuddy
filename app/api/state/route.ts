@@ -1,12 +1,12 @@
 import {env} from 'cloudflare:workers'
 import {schema} from '@/lib/health'
-import {getChatGPTUser} from '@/app/chatgpt-auth'
+import {currentUser} from '@/app/auth'
 import {billingEnabled,hasPlus} from '@/lib/billing'
 import {owner,json,syncGraph,readState,persist,conflict,sameSite,savedProfile} from '@/lib/server'
 export const dynamic='force-dynamic'
 export async function GET(){
  const user=await owner();if(!user)return json({error:'Please sign in to continue.'},401)
- const identity=await getChatGPTUser()
+ const identity=await currentUser()
  const displayName=(identity?.fullName||'').trim().slice(0,120)
  try{
    const state=await readState(user,displayName)

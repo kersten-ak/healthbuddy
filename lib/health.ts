@@ -25,7 +25,8 @@ const workout=z.object({id,day:date,name:title,minutes:z.number().int().min(1).m
 const profile=z.object({start:date.optional(),target:date.optional(),weekly:z.number().int().min(1).max(10080).optional(),name:title,age:z.number().int().min(18).max(130).optional(),goal:z.string().trim().max(120),habit:z.string().max(160),avoid:z.array(title).max(30),goals:values.partial(),conditions:z.array(title).max(30).default([])})
 const scan=z.object({id,food:foodSchema,day:date,at:z.string().max(40),result:title,lines:z.array(z.string().max(400)).max(80),complete:z.boolean(),personalized:z.boolean().optional()})
 const record=z.object({id,date,title,notes:z.string().trim().max(2000),nutrient:z.enum(keys).optional(),limit:amount.optional()})
-export const schema=z.object({plans:z.array(z.object({day:date,kind:z.enum(kinds),name:title})).max(3000).optional(),workouts:z.array(workout).max(3000).optional(),profile,readings:z.array(reading).max(1500),meals:z.array(meal).max(3000),recipes:z.array(foodSchema).max(250),checks:z.array(scan).max(500),records:z.array(record).max(200).default([]),consentedAt:z.string().datetime().optional()})
+import {tracking} from './coach'
+export const schema=z.object({tracking:tracking.optional(),plans:z.array(z.object({day:date,kind:z.enum(kinds),name:title})).max(3000).optional(),workouts:z.array(workout).max(3000).optional(),profile,readings:z.array(reading).max(1500),meals:z.array(meal).max(3000),recipes:z.array(foodSchema).max(250),checks:z.array(scan).max(500),records:z.array(record).max(200).default([]),consentedAt:z.string().datetime().optional()})
 export type Data=z.infer<typeof schema>
 export type Food=z.infer<typeof foodSchema>
 export type Meal=z.infer<typeof meal>
@@ -94,3 +95,4 @@ export function emptyProfile(name:string):Data{
 }
 export const initials=(name:string)=>name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()
 export const readingsFor=(data:Data,type:Reading['type'])=>data.readings.filter(x=>x.type===type).sort((a,b)=>a.when.localeCompare(b.when))
+

@@ -1,10 +1,10 @@
 import {env} from 'cloudflare:workers'
-import {getChatGPTUser} from '@/app/chatgpt-auth'
+import {currentUser} from '@/app/auth'
 import {project,cypher,billingCypher,type Payment} from './graph'
 import {emptyProfile,schema,type Data} from './health'
 
 export async function owner(){
- const u=await getChatGPTUser()
+ const u=await currentUser()
  if(!u)return null
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('healthbuddy:v1:'+u.userId))
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')

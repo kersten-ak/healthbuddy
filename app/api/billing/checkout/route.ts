@@ -1,3 +1,4 @@
+import {currentUser} from '@/app/auth'
 import {env} from 'cloudflare:workers'
 import {z} from 'zod'
 import {billingEnabled,hasPlus,MONTHLY_PRICE,razorpay} from '@/lib/billing'
@@ -6,19 +7,29 @@ import {json,owner,paymentHistory,sameSite,savedProfile} from '@/lib/server'
 const subscription=z.object({id:z.string().regex(/^sub_[A-Za-z0-9]+$/),short_url:z.string().url()})
 type Checkout={reference:string,subscription_id:string|null,url:string|null}
 
+export async function GET(){
+ const user=await owner()
+ if(!user)return json({error:'Sign in again.'},403)
+ const payments=await paymentHistory(user)
+ return json({plus:hasPlus(payments),payments})
+}
+
 export async function POST(request:Request){
  const user=await owner()
  if(!user||!sameSite(request))return json({error:'Sign in again to continue.'},403)
- if(!billingEnabled())return json({error:'Plus checkout is not available yet.'},503)
+ if(!billingEnabled())return json({error:'Pro checkout is not available yet.'},503)
+ const identity=await currentUser()
+ if(!identity)return json({error:'Sign in again to continue.'},403)
+ const checkout=(id:string)=>json({subscription_id:id,key:env.RAZORPAY_KEY_ID,email:identity.email||undefined})
  const db=env.DB!
  try{
   if(!(await savedProfile(user))?.data.consentedAt)return json({error:'Set up your profile before upgrading.'},409)
-  if(hasPlus(await paymentHistory(user)))return json({error:'Plus is already active.'},409)
+  if(hasPlus(await paymentHistory(user)))return json({error:'Pro is already active.'},409)
   const current=await db.prepare('SELECT reference,subscription_id,url FROM subscription_checkouts WHERE owner=?').bind(user).first<Checkout>()
   if(current?.url){
    if(!current.subscription_id)return json({error:'Checkout is still being prepared.'},409)
    const remote=z.object({status:z.string()}).parse(await razorpay('subscriptions/'+current.subscription_id))
-   if(remote.status==='created')return json({url:current.url})
+   if(remote.status==='created')return checkout(current.subscription_id)
    if(!['expired','cancelled','completed'].includes(remote.status))return json({error:'A Razorpay subscription is already on file. Allow time for your payment to appear.'},409)
   }else if(current)return json({error:'A checkout is already being prepared. Contact support if this continues.'},409)
 
@@ -34,6 +45,6 @@ export async function POST(request:Request){
   const url=new URL(result.short_url)
   if(url.protocol!=='https:'||!['rzp.io','razorpay.com'].includes(url.hostname)||url.username||url.password)throw Error('Invalid checkout URL')
   await db.prepare('UPDATE subscription_checkouts SET subscription_id=?,url=? WHERE owner=? AND reference=?').bind(result.id,url.href,user,ref).run()
-  return json({url:url.href})
+  return checkout(result.id)
  }catch{return json({error:'Could not open Razorpay checkout. Try again or contact support.'},503)}
 }

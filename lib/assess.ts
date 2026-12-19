@@ -1,3 +1,4 @@
+import {minimumStyle} from './plate.ts'
 import {keys,fmt,unit,titles,totals, type Facts,type Food,type Data,type Key} from './health.ts'
 
 const aliases:Record<string,RegExp>={
@@ -27,9 +28,16 @@ export function ingredientMatches(ingredients:string,avoid:string[]){
  })
 }
 export function assess(data:Data,food:Food,day:string,verified:boolean){
- const found=ingredientMatches(food.ingredients||'',data.profile.avoid)
+ const style=minimumStyle(data.profile.habit)
+ const avoid=new Set(data.profile.avoid)
+ if(style>=1)for(const item of ['chicken','pork','beef','mutton','lamb','bacon','lard'])avoid.add(item)
+ if(style>=2){avoid.add('Fish');avoid.add('Shellfish')}
+ if(style===3||/dairy.free|lactose/i.test(data.profile.habit))avoid.add('Milk')
+ if(style===3||/egg.free|eggless/i.test(data.profile.habit))avoid.add('Eggs')
+ if(style===3)avoid.add('honey')
+ const found=ingredientMatches(food.ingredients||'',Array.from(avoid))
  const direct=found.some(x=>!x.possible)
- const lines=found.map(m=>(m.possible?'Possible trace • ':'Listed ingredient • ')+m.item+' matches your avoid list.')
+ const lines=found.map(m=>(m.possible?'Possible trace • ':'Listed ingredient • ')+m.item+' matches your dietary exclusions.')
  const today=totals(data.meals.filter(m=>m.day===day))
  const limits=data.records.flatMap(r=>r.nutrient&&r.limit!=null?[{key:r.nutrient,limit:r.limit,name:r.title,label:fmt(r.limit)+' '+unit(r.nutrient)+' per serving'}]:[])
  let high=false

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import "./tracker.css";
 
 export const metadata: Metadata = {
   title: "Health Buddy | Personal nutrition & health",

@@ -1,7 +1,7 @@
 'use client'
-import {useState} from 'react'
+import {useRef,useState} from 'react'
 import {Heart,Check} from 'lucide-react'
-import {matches,eligible,minimumStyle,recommend,shopping,styles,type Idea,type Saved} from '@/lib/plate'
+import {matches,eligible,minimumStyle,recommend,shopping,type Idea,type Saved} from '@/lib/plate'
 import type {Screen} from './ui'
 
 const key=(meal:string,idea:Idea)=>JSON.stringify([meal.toLowerCase(),idea.id])
@@ -9,17 +9,18 @@ const key=(meal:string,idea:Idea)=>JSON.stringify([meal.toLowerCase(),idea.id])
 export function Plate({d,open,plus}:Screen&{plus:boolean}){
  const {habit,avoid}=d.profile
  const [query,type]=useState(''),[meal,setMeal]=useState(''),[show,toggle]=useState(false)
- const [diet,setDiet]=useState<number|null>(null),[budget,setBudget]=useState(30)
+ const price=useRef<HTMLInputElement>(null)
+ const [budget,setBudget]=useState('')
  const [saved,save]=useState<Record<string,Saved>>({}),[tried,mark]=useState<Record<string,boolean>>({})
  const [library,view]=useState(false)
- const min=minimumStyle(habit),style=Math.max(min,diet??min)
+ const style=minimumStyle(habit)
  const allowed=eligible(style,avoid,habit)
  const choices=matches(query),valid=/\p{L}/u.test(query)
- const picks=recommend(meal,allowed,budget)
+ const picks=recommend(meal,allowed,Number(budget))
  const entries=Object.entries(saved).filter(([,s])=>allowed.includes(s.idea))
  const list=shopping(entries.map(([,s])=>s))
  function choose(value:string){
-  type(value);toggle(false);setMeal('')
+  type(value);toggle(false);setMeal('');price.current?.focus()
  }
  function remove(k:string){
   const next={...saved};delete next[k];save(next)
@@ -31,8 +32,8 @@ export function Plate({d,open,plus}:Screen&{plus:boolean}){
   {!library&&<form className="stack" onSubmit={e=>{
    e.preventDefault()
    if(!valid){toggle(true);return}
-   const name=choices.find(x=>x.toLowerCase()===query.trim().toLowerCase())||choices[0]||query.trim()
-   choose(name);setMeal(name)
+   const name=choices.find(x=>x.toLowerCase()===query.trim().toLowerCase())||query.trim()
+   type(name);toggle(false);setMeal(name)
   }}>
    <div className="plateFields">
     <div className="plateSearch" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}}
@@ -44,15 +45,14 @@ export function Plate({d,open,plus}:Screen&{plus:boolean}){
       const items=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('input,button'))
       items[(items.indexOf(e.target as HTMLElement)+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()
      }}>
-     <label>Search meals<input maxLength={80} autoComplete="off" placeholder="e.g. Dal chawal" value={query}
+     <label>Food name<input maxLength={80} autoComplete="off" placeholder="e.g. Dal chawal" value={query}
       onChange={e=>{type(e.target.value);setMeal('');toggle(true)}} onFocus={()=>toggle(true)} onClick={()=>toggle(true)}/></label>
      {show&&<div className="plateOptions">
       {choices.map(x=><button key={x} type="button" onClick={()=>choose(x)}>{x}</button>)}
       {!choices.length&&(valid?<button type="button" onClick={()=>choose(query.trim())}>Use “{query.trim()}”</button>:<small>Enter a meal name.</small>)}
      </div>}
     </div>
-    <label>Eating style<select value={style} onChange={e=>setDiet(+e.target.value)}>{styles.slice(min).map((s,i)=><option key={s} value={min+i}>{s}</option>)}</select></label>
-    <label>Extra budget<select value={budget} onChange={e=>setBudget(+e.target.value)}>{[15,30,60].map(x=><option key={x} value={x}>Up to ₹{x}</option>)}</select></label>
+    <label>Price (₹)<input ref={price} type="number" inputMode="decimal" required min="0.01" step="0.01" placeholder="Max per addition" value={budget} onChange={e=>{setBudget(e.target.value);setMeal('')}}/></label>
     <button className="solid" disabled={!valid}>Find swaps</button>
    </div>
    <div className="chips"><small>Try</small>{['Dal chawal','Roti sabzi','Poha'].map(x=><button key={x} type="button" className="chip" onClick={()=>choose(x)}>{x}</button>)}
@@ -66,7 +66,7 @@ export function Plate({d,open,plus}:Screen&{plus:boolean}){
     {plus&&<label>Servings · ~₹{s.count*s.idea.cost}<select value={s.count} onChange={e=>save({...saved,[k]:{...s,count:+e.target.value}})}>{[1,2,3,4,5,6,7].map(n=><option key={n}>{n}</option>)}</select></label>}
     <button className="link" onClick={()=>remove(k)}>Remove</button>
    </div>)}
-   {!!entries.length&&(plus?<div className="hint"><h3>Shopping list · ~₹{list.cost}</h3><ul>{list.lines.map(x=><li key={x}>{x}</li>)}</ul>Estimates include only the additions.</div>:<button className="soft" onClick={()=>open('plus')}>Plan multiple servings with Plus</button>)}
+   {!!entries.length&&(plus?<div className="hint"><h3>Shopping list · ~₹{list.cost}</h3><ul>{list.lines.map(x=><li key={x}>{x}</li>)}</ul>Estimates include only the additions.</div>:<button className="soft" onClick={()=>open('plus')}>Plan multiple servings with Pro</button>)}
   </>:meal&&<div className="stack" aria-live="polite">
    <h3>Protein swaps for {meal}</h3>
    {!picks.length?<p>No additions fit. Try a higher budget or review your preferences.</p>:<>

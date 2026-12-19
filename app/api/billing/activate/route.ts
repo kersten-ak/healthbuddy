@@ -35,7 +35,7 @@ export async function POST(request:Request){
  }
  if(!sameSite(request))return json({error:'Sign in required'},403)
  const user=await owner()
- if(!user||!plusUntil(await paymentHistory(user)))return json({error:'Active Plus required'},403)
+ if(!user||!plusUntil(await paymentHistory(user)))return json({error:'Active Pro required'},403)
  const code=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
  await db.prepare('INSERT OR REPLACE INTO activation_codes(owner,digest,expires) VALUES(?,?,?)')
   .bind(user,await digest(code),Date.now()+600000).run()

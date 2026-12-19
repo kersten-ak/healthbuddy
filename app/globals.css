@@ -34,15 +34,15 @@ input,textarea,select{font-weight:450;font-size:1rem;min-width:0;max-width:100%;
 .plate{margin-bottom:20px;overflow:visible;overflow-wrap:anywhere}
 .plate .row{flex-wrap:wrap}
 .plateFields,.plateIdeas{display:grid;gap:14px}
-.plateFields{grid-template-columns:2fr 1fr 1fr auto;align-items:end}
+.plateFields{grid-template-columns:2fr 1fr auto;align-items:end}
 .plateIdeas{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
 .plateIdeas .chips{margin-top:auto}
 .plateSearch{position:relative}
-.plateOptions{position:absolute;top:100%;left:0;right:0;z-index:5;background:white;box-shadow:0 8px 24px #18362c22;padding:6px;border:1px solid var(--border);border-radius:14px}
+.plateOptions{max-height:min(42vh,340px);overflow-y:auto;position:absolute;top:100%;left:0;right:0;z-index:5;background:white;box-shadow:0 8px 24px #18362c22;padding:6px;border:1px solid var(--border);border-radius:14px}
 .plateOptions button{display:block;text-align:left;padding:10px;width:100%;border-radius:8px;overflow-wrap:anywhere}
 .plateOptions button:hover,.plateOptions button:focus{background:var(--pale)}
 .plusOffer a{display:flex;align-items:center;justify-content:center;text-decoration:none}
-@media(max-width:850px){.plateFields{grid-template-columns:repeat(2,minmax(0,1fr))}.plateSearch,.plateFields .solid{grid-column:1/-1}}
+@media(max-width:850px){.plateFields{grid-template-columns:repeat(2,minmax(0,1fr))}.plateSearch,.plateFields>label,.plateFields .solid{grid-column:1/-1}}
 @media(max-width:480px){.account>span:nth-child(2),.account>svg{display:none}.header .logo{font-size:1.1rem;gap:6px}}
 @media(max-width:365px){.header .upgrade svg{display:none}.header .logo img{width:26px;height:26px}}
 
@@ -58,3 +58,7 @@ input,textarea,select{font-weight:450;font-size:1rem;min-width:0;max-width:100%;
 .dish span{font-size:.86rem;color:var(--muted)}
 .dish b{display:block;font-size:1rem;color:var(--dark);margin:4px 0}
 .dish svg{flex:none;margin-left:auto;width:18px;color:var(--green)}
+
+.scanShortcut{position:fixed;z-index:6;bottom:calc(20px + env(safe-area-inset-bottom));right:20px;box-shadow:0 4px 16px #183e2833}
+main.wrap{padding-bottom:100px}
+@media(max-width:640px){.scanShortcut{bottom:calc(84px + env(safe-area-inset-bottom));right:14px}main.wrap{padding-bottom:160px}}

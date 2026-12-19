@@ -1,4 +1,6 @@
 'use client'
+import {loadRazorpay} from './razorpay'
+import {Tracker,blank} from './tracker'
 import {useEffect,useState,type ReactNode} from 'react'
 import {LayoutDashboard,NotebookText,HeartPulse,Files,Plus,ChevronDown,Check,TriangleAlert,ScanBarcode,Settings2,History as Time,RotateCcw,Menu,X,Database,Utensils,Network,Leaf,Sparkles,ShieldCheck} from 'lucide-react'
 import {type Data,type Reading,type Meal,type Scan,stamp,keys,unit,fmt,titles,showDay,readingsFor,totals,initials} from '@/lib/health'
@@ -14,6 +16,8 @@ import {project,type Payment} from '@/lib/graph'
 const nav=[['Overview',LayoutDashboard],['Food diary',NotebookText],['Health profile',HeartPulse],['Health records',Files]] as const
 type Pop={name:string,arg?:any}
 export default function Buddy({showPlus=false}:{showPlus?:boolean}){
+ const [phone,setPhone]=useState('')
+ const [pending,waitForPayment]=useState(false)
  const [code,setCode]=useState('')
  async function activate(){
   setBusy(true);setErr('')
@@ -22,7 +26,7 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
    const result=await r.json() as {code?:string}
    if(!r.ok||!result.code)throw Error()
    setCode(result.code)
-  }catch{setErr('Could not create a code. Refresh your Plus status and try again.')}finally{setBusy(false)}
+  }catch{setErr('Could not create a code. Refresh your Pro status and try again.')}finally{setBusy(false)}
  }
  const [d,setData]=useState<Data|null>(null),[version,setVersion]=useState(0)
  const [storage,setStorage]=useState(''),[vision,setVision]=useState(false)
@@ -41,6 +45,27 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
  },[])
  useEffect(()=>{if(toast){const id=setTimeout(()=>setToast(''),3200);return()=>clearTimeout(id)}},[toast])
  useEffect(()=>{const end=(e:KeyboardEvent)=>{if(e.key==='Escape')setMenu(false)};document.addEventListener('keydown',end);return()=>document.removeEventListener('keydown',end)},[])
+ useEffect(()=>{
+  if(!pending)return
+  let stopped=false,attempts=0,timer:ReturnType<typeof setTimeout>
+  async function refresh(){
+   try{
+    const r=await fetch('/api/billing/checkout',{cache:'no-store'})
+    if(r.ok){
+     const status=await r.json() as {plus:boolean,payments:Payment[]}
+     if(stopped)return
+     if(status.plus){
+      setPayments(status.payments);setPlus(true);waitForPayment(false);setToast('Pro membership active');return
+     }
+    }
+   }catch{/* Retry while the payment notification is in transit. */}
+   if(stopped)return
+   if(++attempts<20)timer=setTimeout(refresh,3000)
+   else{waitForPayment(false);setErr('Payment confirmation is pending. Refresh payment status before trying again.')}
+  }
+  refresh()
+  return()=>{stopped=true;clearTimeout(timer)}
+ },[pending])
  function open(name:string,arg?:any){
   setErr('');setMenu(false)
   if(nav.some(n=>n[0]===name)){setTab(name);setPop(null);window.scrollTo(0,0)}
@@ -67,12 +92,24 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
  {busy&&<p role="status">Saving profile…</p>}{err&&<p className="error" role="alert">{err}</p>}
  </section></main>
  async function checkout(){
+  const digits=phone.replace(/[^0-9]/g,'')
+  const contact=digits.length===10?'+91'+digits:'+'+digits
+  if(!/^\+91[6-9]\d{9}$/.test(contact)){setErr('Enter a valid 10-digit Indian mobile number.');return}
   setBusy(true);setErr('')
   try{
+   const Razorpay=await loadRazorpay()
    const response=await fetch('/api/billing/checkout',{method:'POST'})
-   const result=await response.json() as {error?:string,url?:string}
-   if(!response.ok||!result.url){setErr(result.error||'Checkout unavailable.');return}
-   window.location.assign(result.url)
+   const result=await response.json() as {error?:string,subscription_id:string,key:string,email:string}
+   if(!response.ok||!result.subscription_id||!result.key||!result.email){setErr(result.error||'Checkout unavailable.');return}
+   const gateway=new Razorpay({
+    key:result.key,subscription_id:result.subscription_id,name:'Health Buddy Pro',
+    prefill:{email:result.email,contact},
+    handler:()=>{open('plus');waitForPayment(true)},
+    modal:{ondismiss:()=>open('plus')}
+   })
+   // Close the native modal so it cannot cover Razorpay's checkout iframe.
+   setPop(null)
+   requestAnimationFrame(()=>{try{gateway.open()}catch{open('plus');setErr('Could not open Razorpay. Try again.')}})
   }catch{setErr('Could not open checkout. Try again.')}
   finally{setBusy(false)}
  }
@@ -85,15 +122,19 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
  else if(n==='scan'){heading='Food scanner';body=<Scanner {...view} previous={a} save={save}/>}
  else if(n==='result'){heading='Product check';body=<Result {...view} scan={a}/>}
  else if(n==='graph'){heading='My knowledge graph';body=<Graph d={d} payments={payments} storage={storage}/>}
- else if(n==='payments'){heading='Payment history';body=<div className="stack"><div className="hint">Only captured payments verified by Health Buddy appear here and in your knowledge graph.</div>{payments.length?payments.map(p=><div className="box" key={p.id}><b>₹{(p.amountPaise/100).toFixed(2)} · {p.currency}</b><small> {new Date(p.paidAt).toLocaleDateString()} · {p.id}</small></div>):<p>No verified payments linked to this account yet.</p>}<button className="soft" onClick={()=>open('plus')}>View Plus plan</button></div>}
- else if(n==='plus'){heading='Health Buddy Plus';body=<div className="stack plusOffer">
-  <div className="plusPrice"><span><Sparkles/> Plus plan</span><strong>₹30 <small>/ month</small></strong></div>
+ else if(n==='payments'){heading='Payment history';body=<div className="stack"><div className="hint">Only captured payments verified by Health Buddy appear here and in your knowledge graph.</div>{payments.length?payments.map(p=><div className="box" key={p.id}><b>₹{(p.amountPaise/100).toFixed(2)} · {p.currency}</b><small> {new Date(p.paidAt).toLocaleDateString()} · {p.id}</small></div>):<p>No verified payments linked to this account yet.</p>}<button className="soft" onClick={()=>open('plus')}>View Pro plan</button></div>}
+ else if(n==='plus'){heading='Health Buddy Pro';body=<div className="stack plusOffer">
+  <div className="plusPrice"><span><Sparkles/> Pro plan</span><strong>₹30 <small>/ month</small></strong></div>
   <p>Personalize your food checks with your health profile, goals, food habits, and saved history.</p>
   <div className="plusFeatures"><span><Check/> Profile-based ingredient checks</span><span><Check/> Custom goals and meal history</span><span><Check/> Your own knowledge graph</span></div>
   <span><Check/> Plan up to seven servings per swap with a combined shopping list</span>
-  <div className="hint"><ShieldCheck/> {plus?'Your Plus subscription is active.':billing?'Razorpay will bill ₹30 monthly for 12 cycles. Return here after payment to check activation.':'Automatic subscription checkout is unavailable.'}</div>
-  {billing&&!plus&&<button className="solid" onClick={checkout}>Continue to Razorpay</button>}
-  {!plus&&<button className="soft" onClick={()=>location.reload()}>Refresh payment status</button>}
+  <div className="hint"><ShieldCheck/> {plus?'Pro is active for your verified billing period.':pending?'Waiting for Razorpay to confirm payment…':billing?'₹30 per month for 12 monthly payments.':'Subscription checkout is unavailable.'}</div>
+  {billing&&!plus&&!pending&&<form className="stack" onSubmit={e=>{e.preventDefault();checkout()}}>
+   <label>Mobile number (+91)<input required type="tel" autoComplete="tel" inputMode="tel" maxLength={18} placeholder="10-digit mobile number" value={phone} onChange={e=>setPhone(e.target.value)}/></label>
+   <small>We'll use this number and your sign-in email to fill in Razorpay checkout.</small>
+   <button className="solid">Continue to Razorpay · ₹30/month</button>
+  </form>}
+  {!plus&&!pending&&<button className="soft" onClick={()=>location.reload()}>Refresh payment status</button>}
   {plus&&<><button className="solid" onClick={activate}>Create Sprout activation code</button>
    {code&&<label>Paste into Sprout within 10 minutes. Keep this single-use code private.
     <input readOnly value={code} onFocus={e=>e.target.select()}/>
@@ -106,19 +147,20 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
  <header><div className="wrap header">
  <button className="logo" onClick={()=>open('Overview')}><img src="/favicon.svg" alt="" width="38" height="38"/>Health Buddy</button>
  <nav>{nav.map(([name,Icon])=><button className={tab===name?'active':''} aria-current={tab===name?'page':undefined} onClick={()=>open(name)} key={name}><Icon/>{name}</button>)}</nav>
- <div className="person"><button className="upgrade" onClick={()=>open('plus')}><Sparkles/> {plus?'Plus':'Upgrade'}</button><button className="account" aria-expanded={menu} aria-label="Profile menu" onClick={()=>setMenu(!menu)}><span className="avatar">{initials(d.profile.name)}</span><span><b>{d.profile.name}</b><small>{plus?'Plus member':'Health profile'}</small></span><ChevronDown/></button>
+ <div className="person"><button className="upgrade" onClick={()=>open('plus')}><Sparkles/> {plus?'Pro':'Upgrade'}</button><button className="account" aria-expanded={menu} aria-label="Profile menu" onClick={()=>setMenu(!menu)}><span className="avatar">{initials(d.profile.name)}</span><span><b>{d.profile.name}</b><small>{plus?'Pro member':'Health profile'}</small></span><ChevronDown/></button>
  {menu&&<><button aria-label="Close menu" className="shield" onClick={()=>setMenu(false)}/><div className="menu">
- <button onClick={()=>open('profile')}><Settings2/>Edit health profile</button>
+ <button onClick={()=>open('profile')}><Settings2/>Edit health profile</button><form method="post" action="/api/session"><button name="action" value="logout">Sign out</button></form>
  <button onClick={()=>open('history')}><Time/>Scan history</button>
  <button onClick={()=>open('graph')}><Network/>My knowledge graph</button>
  <button onClick={()=>open('payments')}><Database/>Payment history</button>
- <button onClick={()=>open('plus')}><Sparkles/> Upgrade to Plus · ₹30</button>
+ <button onClick={()=>open('plus')}><Sparkles/> {plus?'Pro membership':'Upgrade to Pro · ₹30/month'}</button>
  <small>{storage} · {vision?'Cloud help available':'On-device only'}</small></div></>}</div>
  </div></header>
  <main className="wrap">
  <div className="top"><h1>{tab==='Overview'?<>{greeting}, {d.profile.name.split(/\s+/)[0]}<span className="green">!</span></>:tab}</h1>
  <div className="tools">{(tab==='Overview'||tab==='Food diary')&&<DateBar day={day} setDay={setDay}/>}
  {tab==='Overview'?<button className="solid" onClick={()=>open('add')}><Plus/>Log meal</button>:tab==='Food diary'?<><button className="soft" onClick={()=>open('scan')}><ScanBarcode/>Scan</button><button className="solid" onClick={()=>open('add')}><Plus/>Log meal</button></>:tab==='Health profile'?<button className="solid" onClick={()=>open('measure')}><Plus/>Add measurement</button>:<button className="solid" onClick={()=>open('record')}><Plus/>Add health record</button>}</div></div>
+ {tab==='Overview'&&<Tracker data={d.tracking||blank} profile={d} busy={busy} save={tracking=>save({...d,tracking})}/>}
  <div hidden={tab!=='Overview'}><Plate {...view} plus={plus}/></div>
  {tab==='Overview'?<><Discover {...view}/><Planner key={day} {...view} save={save} busy={busy}/>{!pop&&err&&<p className="error" role="alert">{err}</p>}<Home {...view}/></>:tab==='Food diary'?<div className="dash diary"><section className="card"><div className="row"><h2>Meals</h2><span className="muted">{fmt(total.facts.kcal)} kcal{total.missing.includes('kcal')?' · partial':''}</span></div><MealList meals={meals} open={open}/><button className="dashed" onClick={()=>open('add',{mode:'Recipe'})}><Plus/>Create recipe</button></section>
  <section className="card stack"><div className="row"><h2>Daily goals</h2><button className="link" onClick={()=>open('profile')}>Edit goals</button></div><Bars d={d} day={day} details/>{total.missing.length>0&&<small>Missing values are excluded from partial totals.</small>}</section>
@@ -126,6 +168,7 @@ export default function Buddy({showPlus=false}:{showPlus?:boolean}){
  {d.recipes.length?d.recipes.map(f=><button key={f.id} className="line" onClick={()=>open('add',{food:f})}><div><b>{f.name}</b><small>{f.parts?.length} ingredients · {f.yield} servings</small></div><Plus/></button>):<p className="empty">Create a recipe to reuse it here.</p>}</section><section className="card"><div className="row"><h2>Recent scans</h2><button className="link" onClick={()=>open('history')}>View history</button></div><History d={d} open={open}/></section></div>:tab==='Health profile'?<ProfileView {...view}/>:<ReportView {...view}/>}
  <footer><span>Food checks are informational. Verify the product label.</span><button onClick={()=>open('graph')}><Database/>{storage}</button></footer>
  </main>
+ {!pop&&<button className="solid scanShortcut" onClick={()=>open('scan')}><ScanBarcode/>Scan food</button>}
  {pop&&<Dialog key={n} name={heading} close={close} wide={n==='scan'||n==='add'||n==='graph'}><fieldset disabled={busy}>{body}</fieldset>{busy&&<p role="status">Saving…</p>}{err&&<p className="error" role="alert">{err}</p>}</Dialog>}
  {toast&&!pop&&<div className="toast" role="status"><Check/>{toast}</div>}
  </>
